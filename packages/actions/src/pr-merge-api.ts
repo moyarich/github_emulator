@@ -10,10 +10,16 @@ export async function requestJson<T>(
 ): Promise<T> {
   const response = await http(url, {
     method: options.method ?? "GET",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status} at ${new URL(url).pathname}: ${await response.text()}`);
+  if (!response.ok)
+    throw new Error(
+      `HTTP ${response.status} at ${new URL(url).pathname}: ${await response.text()}`,
+    );
   return response.json() as Promise<T>;
 }

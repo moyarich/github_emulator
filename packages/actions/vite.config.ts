@@ -19,8 +19,14 @@ export default defineConfig({
         "prepare-workflow": resolve(directory, "src/prepare-workflow.ts"),
         "emulate-pr-merge": resolve(directory, "src/emulate-pr-merge.ts"),
         "finalize-pr-merge": resolve(directory, "src/finalize-pr-merge.ts"),
-        "dispatch-merge-event": resolve(directory, "src/dispatch-merge-event.ts"),
-        "verify-mock-releases": resolve(directory, "src/verify-mock-releases.ts"),
+        "dispatch-merge-event": resolve(
+          directory,
+          "src/dispatch-merge-event.ts",
+        ),
+        "verify-mock-releases": resolve(
+          directory,
+          "src/verify-mock-releases.ts",
+        ),
       },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,

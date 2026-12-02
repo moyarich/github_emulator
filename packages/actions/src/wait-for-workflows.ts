@@ -13,13 +13,17 @@ export async function waitForWorkflows(
   token: string,
   options: { gateway?: string; timeoutMs?: number; intervalMs?: number } = {},
   http: HttpClient = fetch,
-  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep: (ms: number) => Promise<void> = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<DispatcherStatus> {
   const gateway = options.gateway ?? "http://127.0.0.1:4002";
   const deadline = Date.now() + (options.timeoutMs ?? 900_000);
   while (Date.now() < deadline) {
     const status = await requestJson<DispatcherStatus>(
-      `${gateway}/_dispatcher/status`, token, {}, http,
+      `${gateway}/_dispatcher/status`,
+      token,
+      {},
+      http,
     );
     if (status.accepted > 0 && status.pending === 0) {
       if (status.failed > 0 || status.workflows === 0)

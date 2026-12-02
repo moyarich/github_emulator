@@ -9,13 +9,18 @@ export async function triggerMockMerge(
   http: HttpClient = fetch,
 ): Promise<number> {
   const prs = await requestJson<Array<{ number: number }>>(
-    `${apiBase}/repos/${repository}/pulls`, token, {}, http,
+    `${apiBase}/repos/${repository}/pulls`,
+    token,
+    {},
+    http,
   );
   const pr = prs.at(-1);
   if (!pr) throw new Error("Mock PR was not seeded");
   await requestJson(
     `${gatewayBase}/repos/${repository}/pulls/${pr.number}/merge`,
-    token, { method: "PUT", body: { merge_method: "merge" } }, http,
+    token,
+    { method: "PUT", body: { merge_method: "merge" } },
+    http,
   );
   return pr.number;
 }

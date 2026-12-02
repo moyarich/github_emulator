@@ -21,7 +21,9 @@ import {
  * @param environment - GitHub Actions environment and action inputs.
  * @throws If the runner is unsupported, the seed is invalid, or startup fails.
  */
-export async function run(environment: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function run(
+  environment: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
   const config = configuration(environment);
   if (environment.RUNNER_OS !== "Linux")
     throw new Error("Use a Linux runner with Docker available");
