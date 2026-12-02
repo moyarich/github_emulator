@@ -89,10 +89,12 @@ describe("PR merge emulator", () => {
     ).rejects.toThrow("failed");
   });
   it("rejects published releases", async () => {
-    const http = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => [{ tag_name: "v1", draft: false }],
-    });
+    const http = vi
+      .fn()
+      .mockResolvedValue({
+        ok: true,
+        json: async () => [{ tag_name: "v1", draft: false }],
+      });
     await expect(
       verifyDraftReleases(
         "a/b",

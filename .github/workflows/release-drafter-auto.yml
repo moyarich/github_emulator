@@ -99,7 +99,7 @@ jobs:
     with:
       packages-directory: packages
       use-workspaces: true
-      include-root-package: ${{ inputs.include-root-package }}
+      include-root-package: ${{ github.event_name == 'workflow_dispatch' && inputs.include-root-package == true }}
       require-publish-config: false
       workspace-tools-source: ${{ inputs.workspace-tools-source || 'auto' }}
 
