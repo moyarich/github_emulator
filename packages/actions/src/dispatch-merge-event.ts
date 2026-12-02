@@ -2,7 +2,9 @@ import { triggerMockMerge } from "./trigger-merge.js";
 import { waitForWorkflows } from "./wait-for-workflows.js";
 
 /** Dispatcher-side CLI for triggering a mock merge and awaiting matching workflows. */
-export async function runDispatcherEvent(environment: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function runDispatcherEvent(
+  environment: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
   const repository = environment.REPO;
   const token = environment.TOKEN;
   if (!repository || !token) throw new Error("REPO and TOKEN are required");

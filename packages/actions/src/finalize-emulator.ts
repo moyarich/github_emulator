@@ -95,7 +95,9 @@ export async function run(
         environment.GITHUB_STEP_SUMMARY,
         [
           "### GitHub emulator post-job",
-          diagnostics ? `- Diagnostics: \`${diagnostics}\`` : "- Diagnostics: unavailable",
+          diagnostics
+            ? `- Diagnostics: \`${diagnostics}\``
+            : "- Diagnostics: unavailable",
           `- Cleanup: ${cleanupSucceeded ? "completed" : "failed"}`,
           "",
         ].join("\n") + "\n",
@@ -104,7 +106,8 @@ export async function run(
       console.warn(`Could not write post-job summary: ${String(error)}`);
     }
   }
-  if (errors.length) throw new AggregateError(errors, "Emulator post-job tasks failed");
+  if (errors.length)
+    throw new AggregateError(errors, "Emulator post-job tasks failed");
 }
 
 if (

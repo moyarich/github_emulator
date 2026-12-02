@@ -13,7 +13,13 @@ export interface DispatcherRuntime {
 }
 
 /** Generate the service override without starting containers. */
-export function dispatcherOverride(source: ImportedPullRequest, actionRoot: string, temporaryDirectory: string, image: string, githubToken: string): string {
+export function dispatcherOverride(
+  source: ImportedPullRequest,
+  actionRoot: string,
+  temporaryDirectory: string,
+  image: string,
+  githubToken: string,
+): string {
   const quote = (value: string) => JSON.stringify(value);
   return [
     "services:",
@@ -56,25 +62,54 @@ export async function startDispatcher(
 ): Promise<DispatcherRuntime> {
   const image = `github-emulator-test:${project}`;
   const override = join(temporaryDirectory, "mock-service.yaml");
-  writeFileSync(override, dispatcherOverride(source, actionRoot, temporaryDirectory, image, githubToken), { mode: 0o600 });
+  writeFileSync(
+    override,
+    dispatcherOverride(
+      source,
+      actionRoot,
+      temporaryDirectory,
+      image,
+      githubToken,
+    ),
+    { mode: 0o600 },
+  );
   const distribution = join(actionRoot, "dist/github-emulator");
-  const files = [join(distribution, "compose.yaml"), join(distribution, "compose.dispatcher.yaml"), override];
+  const files = [
+    join(distribution, "compose.yaml"),
+    join(distribution, "compose.dispatcher.yaml"),
+    override,
+  ];
   const environment: NodeJS.ProcessEnv = {
-      ...process.env,
-      COMPOSE_PROJECT_NAME: project,
-      DISPATCH_WORKSPACE: source.workspace,
-      REPO: source.repository,
-      TOKEN: token,
-      BASE_BRANCH: source.baseBranch,
-      EMULATOR_PORT: "0",
-      HTTPS_PORT: "0",
+    ...process.env,
+    COMPOSE_PROJECT_NAME: project,
+    DISPATCH_WORKSPACE: source.workspace,
+    REPO: source.repository,
+    TOKEN: token,
+    BASE_BRANCH: source.baseBranch,
+    EMULATOR_PORT: "0",
+    HTTPS_PORT: "0",
   };
   try {
-    await command("docker", [...composeArguments(project, files), "up", "--detach", "--wait", "--no-build"], { env: environment });
+    await command(
+      "docker",
+      [
+        ...composeArguments(project, files),
+        "up",
+        "--detach",
+        "--wait",
+        "--no-build",
+      ],
+      { env: environment },
+    );
   } catch (error) {
-    await stopServices(project, files, command, environment).catch((cleanupError) => {
-      console.error("Could not clean up partially started services:", cleanupError);
-    });
+    await stopServices(project, files, command, environment).catch(
+      (cleanupError) => {
+        console.error(
+          "Could not clean up partially started services:",
+          cleanupError,
+        );
+      },
+    );
     throw error;
   }
   return { project, files, image, environment };

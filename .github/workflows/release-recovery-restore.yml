@@ -1,4 +1,4 @@
-name: Restore Release
+name: "Release Recovery / Restore"
 
 run-name: >-
   Restore release · ${{ inputs.package }} · ${{ inputs.restore-source }} · dry-run=${{
@@ -7,6 +7,10 @@ run-name: >-
 on:
   workflow_dispatch:
     inputs:
+      show-input-summary:
+        description: Show workflow input parameters
+        type: boolean
+        default: true
       package:
         description: Select a publishable workspace package
         required: true
@@ -55,12 +59,14 @@ permissions: {}
 
 jobs:
   dispatch-input-summary:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.show-input-summary }}
     name: "job: Workflow parameters"
     permissions:
       contents: read
     uses: moyarich/reusable-workflows/.github/workflows/reusable_dispatch-input-summary.yml@main
     with:
       parameters-json: ${{ toJSON(inputs) }}
+      exclude-inputs: '["show-input-summary"]'
       heading: "restore release · Dispatch parameters"
   restore:
     permissions:

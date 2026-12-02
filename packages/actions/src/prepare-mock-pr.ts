@@ -24,11 +24,23 @@ export async function prepareMockPullRequest(
     MOCK_API_URL: "http://127.0.0.1:4001",
   };
   for (const phase of ["repository", "event"]) {
-    const args = [...composeArguments(runtime.project, runtime.files), "exec", "-T",
-      "--workdir", source.workspace];
-    for (const [key, value] of Object.entries({ ...environment, PREPARE_PHASE: phase }))
+    const args = [
+      ...composeArguments(runtime.project, runtime.files),
+      "exec",
+      "-T",
+      "--workdir",
+      source.workspace,
+    ];
+    for (const [key, value] of Object.entries({
+      ...environment,
+      PREPARE_PHASE: phase,
+    }))
       args.push("--env", `${key}=${value}`);
-    args.push("github-emulator", "node", "/emulator-checkout/dist/github-emulator/prepare-workflow.js");
+    args.push(
+      "github-emulator",
+      "node",
+      "/emulator-checkout/dist/github-emulator/prepare-workflow.js",
+    );
     await command("docker", args, { env: runtime.environment });
   }
 }

@@ -1,0 +1,61 @@
+name: "Sync / Workflow Packages"
+
+on:
+  workflow_dispatch:
+    inputs:
+      show-input-summary:
+        description: Show workflow input parameters
+        type: boolean
+        default: true
+      workspace-tools-source:
+        description: Workspace Tools CLI source for package discovery
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - checkout:current
+          - checkout:upstream;branch:main
+          - registry:npm:latest
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - packages/**/package.json
+      - .github/workflows/release-package-assets.yml
+      - .github/workflows/release-drafter-auto.yml
+      - .github/workflows/publish-npm.yml
+      - .github/workflows/release-recovery-restore.yml
+      - .github/workflows/release-recovery-reset.yml
+      - .github/workflows/sync-workflow-packages.yml
+
+permissions: {}
+
+jobs:
+  workflow-call-input-summary:
+    name: "job: Reusable workflow parameters"
+    if: ${{ inputs.show-input-summary && github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: read
+    uses: moyarich/reusable-workflows/.github/workflows/reusable_dispatch-input-summary.yml@main
+    with:
+      parameters-json: ${{ toJSON(inputs) }}
+      exclude-inputs: '["show-input-summary"]'
+      heading: "Workflow inputs"
+
+  sync:
+    permissions:
+      contents: write
+      packages: read
+
+    uses: moyarich/reusable-workflows/.github/workflows/reusable_release-sync-package-choices.yml@main
+
+    with:
+      workspace-tools-source: ${{ inputs.workspace-tools-source || 'auto' }}
+      workflow-files: '[".github/workflows/check-dist.yml",".github/workflows/release-drafter-auto.yml",".github/workflows/release-package-assets.yml",".github/workflows/release-recovery-restore.yml",".github/workflows/release-recovery-reset.yml",".github/workflows/publish-npm.yml"]'
+      packages-directory: packages
+      use-workspaces: true
+      require-publish-config: false
+
+    secrets:
+      workflow-token: ${{ secrets._WORKFLOW_TOKEN }}
