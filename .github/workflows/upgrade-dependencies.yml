@@ -6,6 +6,10 @@ on:
         description: Show workflow input parameters
         type: boolean
         default: true
+      security-only:
+        description: Repair vulnerable dependencies without forced major upgrades
+        type: boolean
+        default: false
       reject:
         description: Comma-separated package names to exclude from upgrades (optional)
         type: string
@@ -28,4 +32,5 @@ jobs:
   upgrade:
     uses: moyarich/reusable-workflows/.github/workflows/reusable_upgrade-dependencies.yml@main
     with:
+      security-only: ${{ inputs.security-only }}
       reject: ${{ inputs.reject }}
