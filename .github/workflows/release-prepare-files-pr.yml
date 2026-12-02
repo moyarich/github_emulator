@@ -1,8 +1,16 @@
-name: 'Release: Create Pull Request (review versions)'
+name: "Release / Prepare Files PR"
+
+run-name: >-
+  Release Create PR · ${{ inputs.package }} · ${{ inputs.version-mode }} ·
+  ${{ inputs.dry-run && 'preview only' || 'open PR' }}
 
 on:
   workflow_dispatch:
     inputs:
+      show-input-summary:
+        description: Show workflow input parameters
+        type: boolean
+        default: true
       package:
         description: Publishable workspace package or all
         type: string
@@ -33,6 +41,10 @@ on:
         type: string
         required: true
         default: main
+      create-pr-without-version-changes:
+        description: Create a release PR for editing README, changelog, or other files without changing versions
+        type: boolean
+        default: false
       dry-run:
         description: Preview version changes only; disable to create a release pull request
         type: boolean
@@ -43,6 +55,17 @@ permissions:
   contents: read
 
 jobs:
+  workflow-call-input-summary:
+    name: "job: Reusable workflow parameters"
+    if: ${{ inputs.show-input-summary && github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: read
+    uses: moyarich/reusable-workflows/.github/workflows/reusable_dispatch-input-summary.yml@main
+    with:
+      parameters-json: ${{ toJSON(inputs) }}
+      exclude-inputs: '["show-input-summary"]'
+      heading: "Workflow inputs"
+
   prepare:
     permissions:
       contents: write
@@ -55,6 +78,7 @@ jobs:
       version-bump: ${{ inputs.version-bump }}
       exact-version: ${{ inputs.exact-version }}
       target-branch: ${{ inputs.target-branch }}
+      create-pr-without-version-changes: ${{ inputs.create-pr-without-version-changes }}
       dry-run: ${{ inputs.dry-run }}
     secrets:
       workflow-token: ${{ secrets._WORKFLOW_TOKEN }}

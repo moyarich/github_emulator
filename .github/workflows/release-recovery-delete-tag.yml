@@ -1,4 +1,4 @@
-name: Delete release and tag
+name: "Release Recovery / Delete Release and Tag"
 
 run-name: >-
   Delete release and tag · ${{ inputs.tag }} · dry-run=${{ inputs.dry-run }}
@@ -6,6 +6,10 @@ run-name: >-
 on:
   workflow_dispatch:
     inputs:
+      show-input-summary:
+        description: Show workflow input parameters
+        type: boolean
+        default: true
       tag:
         description: Exact release tag or fuzzy search text
         required: true
@@ -20,16 +24,19 @@ permissions: {}
 
 jobs:
   dispatch-input-summary:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.show-input-summary }}
     name: "job: Workflow parameters"
     permissions:
       contents: read
     uses: moyarich/reusable-workflows/.github/workflows/reusable_dispatch-input-summary.yml@main
     with:
       parameters-json: ${{ toJSON(inputs) }}
+      exclude-inputs: '["show-input-summary"]'
       heading: "delete-release-tag · Dispatch parameters"
 
   delete-release-tag:
     needs: dispatch-input-summary
+    if: ${{ always() && (needs.dispatch-input-summary.result == 'success' || needs.dispatch-input-summary.result == 'skipped') }}
     permissions:
       contents: write
     uses: moyarich/reusable-workflows/.github/workflows/reusable_release-delete-tag.yml@main
