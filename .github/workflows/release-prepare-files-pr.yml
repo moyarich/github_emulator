@@ -8,45 +8,62 @@ on:
   workflow_dispatch:
     inputs:
       show-input-summary:
-        description: Show workflow input parameters
+        description: "Show selected workflow inputs in the job summary (excludes release state JSON)."
         type: boolean
         default: true
       package:
-        description: Publishable workspace package or all
+        description: "Publishable package name, workspace directory, directory basename, or all."
         type: string
         required: true
         default: all
       version-mode:
-        description: Version calculation mode
+        description: "Version source: auto (initial/next release), bump (SemVer increment), package-json (declared version), or exact (explicit version)."
         type: choice
         options: [auto, bump, package-json, exact]
         required: true
         default: auto
       initial-version:
-        description: First release version in auto mode
+        description: "Version for a confirmed first release in auto mode (default 0.1.0)."
         type: string
         default: "0.1.0"
       version-bump:
-        description: SemVer increment for bump mode
+        description: "SemVer increment for auto/bump."
         type: choice
         options: [patch, minor, major, prepatch, preminor, premajor, prerelease]
         required: true
         default: patch
       exact-version:
-        description: Exact version for exact mode
+        description: "Explicit target version; required when version-mode is exact."
         type: string
         default: ""
+      changesets-state:
+        description: "Optional Changesets JSON with verified published versions, approved targets, pending exclusions or reviewed notes. No credentials."
+        type: string
+        default: ""
+      changelog:
+        description: "Generate release notes from existing Unreleased, reviewed and dependency notes, without Git commit notes. Requires stable auto/bump mode."
+        type: boolean
+        default: false
+      changelog-from-git:
+        description: "Add package-scoped commit notes since the published release tag. Automatically enables changelog; requires full Git history."
+        type: boolean
+        default: false
+      changelog-output:
+        description: "file: update CHANGELOG.md if enabled; stdout: Markdown artifact; json: JSON and Markdown artifacts. Non-file modes enable notes without editing changelog files."
+        type: choice
+        options: [file, stdout, json]
+        default: file
       target-branch:
-        description: Branch to receive the release preparation PR
+        description: "Base branch to prepare and open the release review PR against."
         type: string
         required: true
         default: main
       create-pr-without-version-changes:
-        description: Create a release PR for editing README, changelog, or other files without changing versions
+        description: "Open an editable review PR even if preparation produces no file changes."
         type: boolean
         default: false
       dry-run:
-        description: Preview version changes only; disable to create a release pull request
+        description: "Prepare changes and artifacts in the runner only; disable to create a review PR. Never publishes packages."
         type: boolean
         required: true
         default: true
@@ -63,7 +80,7 @@ jobs:
     uses: moyarich/reusable-workflows/.github/workflows/reusable_dispatch-input-summary.yml@main
     with:
       parameters-json: ${{ toJSON(inputs) }}
-      exclude-inputs: '["show-input-summary"]'
+      exclude-inputs: '["show-input-summary", "changesets-state"]'
       heading: "Workflow inputs"
 
   prepare:
@@ -77,6 +94,10 @@ jobs:
       initial-version: ${{ inputs.initial-version }}
       version-bump: ${{ inputs.version-bump }}
       exact-version: ${{ inputs.exact-version }}
+      changesets-state: ${{ inputs.changesets-state }}
+      changelog: ${{ inputs.changelog }}
+      changelog-from-git: ${{ inputs.changelog-from-git }}
+      changelog-output: ${{ inputs.changelog-output }}
       target-branch: ${{ inputs.target-branch }}
       create-pr-without-version-changes: ${{ inputs.create-pr-without-version-changes }}
       dry-run: ${{ inputs.dry-run }}

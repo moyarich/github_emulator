@@ -14,15 +14,10 @@ on:
         type: boolean
         default: true
       workspace-tools-source:
-        description: Workspace Tools CLI source for package discovery
-        type: choice
-        required: true
-        default: auto
-        options:
-          - auto
-          - checkout:current
-          - checkout:upstream;branch:main
-          - registry:npm:latest
+        description: "Optional override: registry:npm:<version>, checkout:current, or checkout:upstream;branch:<ref>. Blank uses the workflow revision."
+        type: string
+        required: false
+        default: ""
       package:
         description: Select a publishable workspace package
         required: true
