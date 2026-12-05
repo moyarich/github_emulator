@@ -1,0 +1,28 @@
+name: "Release / Finalize Staged"
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Verify registry publication without publishing releases
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  finalize:
+    permissions:
+      contents: write
+      packages: read
+    uses: moyarich/reusable-workflows/.github/workflows/reusable_release-finalize-staged.yml@main
+    with:
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+    secrets:
+      npm-token: ${{ secrets._NPM_TOKEN }}
+      custom-registry-token: ${{ secrets._CUSTOM_REGISTRY_TOKEN }}
+      chrome-client-id: ${{ secrets._CHROME_CLIENT_ID }}
+      chrome-client-secret: ${{ secrets._CHROME_CLIENT_SECRET }}
+      chrome-refresh-token: ${{ secrets._CHROME_REFRESH_TOKEN }}

@@ -1,0 +1,63 @@
+name: "Release / Backfill Assets"
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-tag:
+        description: Existing published release tag
+        type: string
+        required: true
+      artifact-type:
+        description: Canonical artifact format
+        type: choice
+        options: [npm, vscode, browser]
+        required: true
+      package-directory:
+        description: Package directory at the tagged revision
+        type: string
+        default: "."
+      artifact-variant:
+        description: Optional platform or browser variant
+        type: string
+        default: ""
+      recovery-source:
+        description: Original archive source
+        type: choice
+        options: [actions, npm, github, openvsx, marketplace]
+        default: actions
+      original-run-id:
+        description: Original successful workflow run ID (Actions recovery)
+        type: string
+        default: ""
+      original-artifact-name:
+        description: Retained workflow artifact name (Actions recovery)
+        type: string
+        default: ""
+      expected-sha256:
+        description: Independently recorded original archive SHA-256 (64 hex characters)
+        type: string
+        required: true
+      dry-run:
+        description: Validate original archive without attaching it
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  backfill:
+    permissions:
+      actions: read
+      contents: write
+      packages: read
+    uses: moyarich/reusable-workflows/.github/workflows/reusable_release-backfill-assets.yml@main
+    with:
+      release-tag: ${{ inputs.release-tag }}
+      artifact-type: ${{ inputs.artifact-type }}
+      package-directory: ${{ inputs.package-directory }}
+      artifact-variant: ${{ inputs.artifact-variant }}
+      recovery-source: ${{ inputs.recovery-source }}
+      original-run-id: ${{ inputs.original-run-id }}
+      original-artifact-name: ${{ inputs.original-artifact-name }}
+      expected-sha256: ${{ inputs.expected-sha256 }}
+      dry-run: ${{ inputs.dry-run }}

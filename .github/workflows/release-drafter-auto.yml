@@ -75,6 +75,11 @@ on:
         required: true
         default: true
         type: boolean
+      pr-number:
+        description: Optional merged release preparation PR number to replay
+        type: string
+        required: false
+        default: ""
       dry-run:
         description: Preview without creating or modifying release drafts
         required: true
@@ -84,6 +89,60 @@ on:
 permissions: {}
 
 jobs:
+  route:
+    name: Determine release drafting path
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr-number: ${{ steps.route.outputs.pr-number }}
+    steps:
+      - name: Detect approved preparation merge
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_PR: ${{ inputs.pr-number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr=""
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            pr="$REQUESTED_PR"
+            [[ -z "$pr" || "$pr" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid PR number"; exit 1; }
+          else
+            # GitHub's commit-to-PR association can lag behind the push event.
+            for delay in 0 2 5 10; do
+              if [[ "$delay" != 0 ]]; then sleep "$delay"; fi
+              matches="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls?per_page=100" | jq -c --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg base "$GITHUB_REF_NAME" '[.[][] | select(.state == "closed" and .merged_at != null and .merge_commit_sha == $sha and .base.ref == $base and .head.repo.full_name == $repo and (.head.ref | startswith("release/prepare-")))]')"
+              if [[ "$(jq length <<< "$matches")" -gt 0 ]]; then break; fi
+            done
+            [[ "$(jq length <<< "$matches")" -le 1 ]] || { echo "::error::Ambiguous release preparation merge"; exit 1; }
+            pr="$(jq -r '.[0].number // empty' <<< "$matches")"
+          fi
+          echo "pr-number=$pr" >> "$GITHUB_OUTPUT"
+          if [[ -n "$pr" ]]; then
+            echo "Approved release preparation: #$pr" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Ordinary release drafting" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  approved-release:
+    name: Draft approved release preparation
+    needs: route
+    if: ${{ needs.route.outputs.pr-number != '' }}
+    permissions:
+      contents: write
+      checks: read
+      actions: read
+      statuses: read
+      pull-requests: read
+    uses: moyarich/reusable-workflows/.github/workflows/reusable_release-approved.yml@main
+    with:
+      expected-base: main
+      pr-number: ${{ needs.route.outputs.pr-number }}
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run == true }}
+
   dispatch-input-summary:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.show-input-summary }}
     name: "job: Workflow parameters"
@@ -96,8 +155,8 @@ jobs:
       heading: "release-draft · Run parameters"
 
   discover-packages:
-    needs: dispatch-input-summary
-    if: ${{ always() && (needs.dispatch-input-summary.result == 'success' || needs.dispatch-input-summary.result == 'skipped') }}
+    needs: [route, dispatch-input-summary]
+    if: ${{ always() && needs.route.result == 'success' && needs.route.outputs.pr-number == '' && (needs.dispatch-input-summary.result == 'success' || needs.dispatch-input-summary.result == 'skipped') }}
     name: Discover publishable packages
     permissions:
       contents: read
@@ -147,7 +206,7 @@ jobs:
         '{"include":[]}') }}
     concurrency:
       group: draft-package-${{ github.repository }}-${{ matrix.directory }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: read

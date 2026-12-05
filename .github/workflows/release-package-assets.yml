@@ -1,10 +1,9 @@
 name: "Release / Package Assets"
 
 run-name: >-
-  Direct release · ${{ inputs.package }} · ${{ inputs.version-mode }}${{ inputs.version-mode
-  == 'bump' && format(':{0}', inputs.version-bump) || inputs.version-mode == 'exact'
-  && format(':{0}', inputs.exact-version) || '' }} · ${{ inputs.draft && 'draft' ||
-  'published' }} · dry-run=${{ inputs.dry-run }}
+  Package release · ${{ inputs.package }} · ${{ inputs.selection-source }} ·
+  ${{ inputs.selection-source == 'manual' && inputs.version-mode || 'existing versions' }} ·
+  dry-run=${{ inputs.dry-run }}
 
 on:
   workflow_dispatch:
@@ -26,30 +25,36 @@ on:
         options:
           - all
           - "packages/example"
-      version-mode:
-        description: Resolve each package version
+      selection-source:
+        description: Select existing release drafts or manually resolve package versions
         type: choice
         required: true
-        default: auto
+        default: drafts
+        options: [drafts, manual]
+      version-mode:
+        description: Resolve each package version (manual selection only)
+        type: choice
+        required: true
+        default: package-json
         options: [auto, bump, package-json, exact]
       initial-version:
-        description: Initial release version for auto mode
+        description: Initial release version for manual auto mode
         type: string
         required: true
         default: "0.1.0"
       version-bump:
-        description: SemVer increment for bump mode
+        description: SemVer increment for manual bump mode
         type: choice
         required: true
         default: patch
         options: [patch, minor, major, prepatch, preminor, premajor, prerelease]
       exact-version:
-        description: Version for exact mode (all selected packages)
+        description: Version for manual exact mode (all selected packages)
         type: string
         required: false
         default: ""
       commit-version-changes:
-        description: Commit prepared versions and lockfile to the selected branch before release
+        description: Commit prepared versions and lockfile before release (manual selection only)
         type: boolean
         required: true
         default: false
@@ -58,15 +63,8 @@ on:
         type: boolean
         required: true
         default: true
-      draft:
-        description: |
-          Prepare draft GitHub Releases
-          (disable only to explicitly finalize)
-        type: boolean
-        required: true
-        default: true
       dry-run:
-        description: Validate without creating a GitHub Release, tag, or package
+        description: Validate packaging without creating tags or uploading assets
         required: true
         default: true
         type: boolean
@@ -90,7 +88,7 @@ jobs:
       heading: "Workflow inputs"
 
   release:
-    name: Release selected packages
+    name: Prepare canonical package assets
     permissions:
       actions: read
       contents: write
@@ -100,11 +98,11 @@ jobs:
     with:
       workspace-tools-source: ${{ inputs.workspace-tools-source }}
       package: ${{ inputs.package }}
+      selection-source: ${{ inputs.selection-source }}
       version-mode: ${{ inputs.version-mode }}
       initial-version: ${{ inputs.initial-version }}
       version-bump: ${{ inputs.version-bump }}
       exact-version: ${{ inputs.exact-version }}
       commit-version-changes: ${{ inputs.commit-version-changes }}
       update-major-tag: ${{ inputs.update-major-tag }}
-      draft: ${{ inputs.draft }}
       dry-run: ${{ inputs.dry-run }}
