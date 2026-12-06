@@ -23,7 +23,7 @@ on:
       - package.json
       - packages/**/package.json
       - .github/workflows/release-package-assets.yml
-      - .github/workflows/release-drafter-auto.yml
+      - .github/workflows/release-package-draft-auto.yml
       - .github/workflows/publish-npm.yml
       - .github/workflows/release-recovery-restore.yml
       - .github/workflows/release-recovery-reset.yml
@@ -52,7 +52,7 @@ jobs:
 
     with:
       workspace-tools-source: ${{ inputs.workspace-tools-source || 'auto' }}
-      workflow-files: '[".github/workflows/check-dist.yml",".github/workflows/release-drafter-auto.yml",".github/workflows/release-package-assets.yml",".github/workflows/release-recovery-restore.yml",".github/workflows/release-recovery-reset.yml",".github/workflows/publish-npm.yml"]'
+      workflow-files: '[".github/workflows/check-dist.yml",".github/workflows/release-package-draft-auto.yml",".github/workflows/release-package-assets.yml",".github/workflows/release-recovery-restore.yml",".github/workflows/release-recovery-reset.yml",".github/workflows/publish-npm.yml"]'
       packages-directory: packages
       use-workspaces: true
       require-publish-config: false
