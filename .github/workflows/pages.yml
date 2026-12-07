@@ -13,7 +13,6 @@ on:
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
-
     inputs:
       show-input-summary:
         description: Show workflow input parameters
