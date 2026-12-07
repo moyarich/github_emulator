@@ -133,6 +133,7 @@ jobs:
     if: ${{ needs.route.outputs.pr-number != '' }}
     permissions:
       contents: write
+      packages: read
       checks: read
       actions: read
       statuses: read
@@ -209,6 +210,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      packages: read
       pull-requests: read
     uses: moyarich/reusable-workflows/.github/workflows/reusable_release-drafter.yml@main
     with:
