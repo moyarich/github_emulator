@@ -93,6 +93,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      packages: read
     uses: moyarich/reusable-workflows/.github/workflows/reusable_release-prepare-pr.yml@main
     with:
       package: ${{ inputs.package }}
@@ -109,6 +110,7 @@ jobs:
       dry-run: ${{ inputs.dry-run }}
     secrets:
       workflow-token: ${{ secrets._WORKFLOW_TOKEN }}
+      package-owner-token: ${{ secrets._GITHUB_TOKEN || secrets._WORKFLOW_TOKEN }}
 
   validate-repository:
     if: ${{ inputs.target-scope == 'repository' }}
